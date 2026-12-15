@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Savelink – Video downloader</title>
+<meta name="claude:search" content="Savelink is a video downloader page. You paste a link from a social platform such as YouTube, TikTok, Instagram or X, pick a quality, and download. It has a bright lavender look with a large paste bar. Similar to a video saver or link-to-MP4 tool. Demo mode works without a server.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F0FB; --surface:#FFFFFF; --ink:#1C1840; --muted:#625E86; --line:#DAD6EE;
+  --accent:#5B45F2; --accent-ink:#FFFFFF; --pop:#D9F54B; --pop-ink:#1C1840; --err:#C42B4B;
+  color-scheme: light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14112B; --surface:#1E1A3F; --ink:#F1EFFF; --muted:#A9A4D1; --line:#352F66;
+    --accent:#8C7CFF; --accent-ink:#14112B; --err:#FF7A93; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14112B; --surface:#1E1A3F; --ink:#F1EFFF; --muted:#A9A4D1; --line:#352F66;
+  --accent:#8C7CFF; --accent-ink:#14112B; --err:#FF7A93; color-scheme: dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 'DM Sans',system-ui,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 56px}
+.brand{font:800 22px 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.brand i{width:22px;height:22px;border-radius:7px;background:var(--pop);display:inline-block;position:relative}
+.brand i::after{content:"";position:absolute;left:6px;top:4px;width:8px;height:8px;border-right:3px solid var(--pop-ink);border-bottom:3px solid var(--pop-ink);transform:rotate(45deg) scale(.8)}
+h1{font:800 clamp(38px,9vw,64px)/1 'Bricolage Grotesque',sans-serif;letter-spacing:-.035em;margin:44px 0 14px}
+.lead{color:var(--muted);max-width:46ch;margin:0 0 28px;font-size:18px}
+.bar{display:flex;gap:8px;background:var(--surface);border:2px solid var(--ink);border-radius:18px;padding:8px;box-shadow:6px 6px 0 var(--accent);transition:box-shadow .2s}
+.bar:focus-within{box-shadow:3px 3px 0 var(--accent)}
+.bar input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:500 17px 'DM Sans',sans-serif;padding:12px;outline:none}
+.bar input::placeholder{color:var(--muted)}
+button{font:700 16px 'DM Sans',sans-serif;cursor:pointer;border:0;border-radius:12px;padding:12px 18px;color:inherit;background:none}
+.paste{background:var(--bg);color:var(--ink)}
+.go{background:var(--accent);color:var(--accent-ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button:disabled{opacity:.6;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.chips li{padding:6px 12px;border-radius:99px;border:1.5px solid var(--line);color:var(--muted);font-size:14px;font-weight:500;transition:.2s}
+.chips li.on{background:var(--pop);border-color:var(--pop);color:var(--pop-ink);font-weight:700}
+.msg{min-height:24px;margin:14px 2px 0;color:var(--err);font-weight:500}
+.card{margin-top:18px;background:var(--surface);border:1.5px solid var(--line);border-radius:20px;overflow:hidden;display:none}
+.card.show{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.thumb{aspect-ratio:16/9;background:linear-gradient(135deg,var(--accent),#2B1F9E);display:grid;place-items:center;position:relative}
+.thumb .play{width:64px;height:64px;border-radius:50%;background:var(--pop);display:grid;place-items:center}
+.thumb .play::after{content:"";border-left:18px solid var(--pop-ink);border-top:11px solid transparent;border-bottom:11px solid transparent;margin-left:5px}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dur{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.7);color:#fff;font-size:13px;padding:2px 8px;border-radius:6px}
+.info{padding:18px 20px 20px}
+.info h2{font:700 20px/1.25 'Bricolage Grotesque',sans-serif;margin:0 0 4px}
+.info p{margin:0 0 16px;color:var(--muted);font-size:14px}
+.fmts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:16px}
+.fmts label{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;display:block}
+.fmts input{position:absolute;opacity:0}
+.fmts span{display:block;font-weight:700}
+.fmts small{color:var(--muted)}
+.fmts label:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.fmts label:has(input:focus-visible){outline:3px solid var(--pop)}
+.dl{width:100%;background:var(--pop);color:var(--pop-ink);padding:15px;font-size:17px;border-radius:14px}
+.steps{margin:56px 0 0;display:grid;gap:18px}
+.steps h3{font:800 24px 'Bricolage Grotesque',sans-serif;margin:0 0 4px;letter-spacing:-.02em}
+.step{display:grid;grid-template-columns:36px 1fr;gap:12px}
+.step b{width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.step p{margin:0;color:var(--muted)}
+.step strong{display:block;color:var(--ink)}
+details{margin-top:40px;border-top:1.5px solid var(--line);padding-top:16px}
+summary{cursor:pointer;font-weight:700}
+details p{color:var(--muted);font-size:14px}
+details input{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:400 15px 'DM Sans',sans-serif}
+.note{margin-top:36px;font-size:13px;color:var(--muted)}
+@media (max-width:520px){.paste{display:none}.bar{box-shadow:4px 4px 0 var(--accent)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="brand"><i></i>Savelink</div>
+  <h1>Paste a link.<br>Get the video.</h1>
+  <p class="lead">Save videos you have the right to keep from YouTube, TikTok, Instagram and more. No account needed.</p>
+
+  <div class="bar" role="search">
+    <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="Paste a video link here" aria-label="Video link">
+    <button class="paste" id="pasteBtn" type="button">Paste</button>
+    <button class="go" id="goBtn" type="button">Find video</button>
+  </div>
+  <ul class="chips" id="chips" aria-label="Supported platforms"></ul>
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+
+  <section class="card" id="card" aria-live="polite">
+    <div class="thumb" id="thumb"><div class="play"></div><span class="dur" id="dur"></span></div>
+    <div class="info">
+      <h2 id="title"></h2>
+      <p id="meta"></p>
+      <div class="fmts" id="fmts" role="radiogroup" aria-label="Choose a format"></div>
+      <button class="dl" id="dlBtn" type="button">Download</button>
+    </div>
+  </section>
+
+  <section class="steps">
+    <div class="step"><b>1</b><div><strong>Copy the link</strong><p>Use the Share button in the app and choose Copy link.</p></div></div>
+    <div class="step"><b>2</b><div><strong>Paste it above</strong><p>We spot the platform for you and look up the video.</p></div></div>
+    <div class="step"><b>3</b><div><strong>Pick a quality and save</strong><p>Choose a video size or audio only, then tap Download.</p></div></div>
+  </section>
+
+  
+
+  <p class="note">Only download content you own or have permission to save. Respect each platform’s terms and the creator’s copyright.</p>
+</main>
+
+<script>
+(function(){
+  var P=[
+    {n:'YouTube',r:/(youtube\.com|youtu\.be)/i},{n:'TikTok',r:/tiktok\.com/i},
+    {n:'Instagram',r:/instagram\.com/i},{n:'Facebook',r:/(facebook\.com|fb\.watch)/i},
+    {n:'X / Twitter',r:/(twitter\.com|x\.com)/i},{n:'Reddit',r:/(reddit\.com|redd\.it)/i},
+    {n:'Vimeo',r:/vimeo\.com/i},{n:'Pinterest',r:/(pinterest\.|pin\.it)/i}
+  ];
+  var $=function(i){return document.getElementById(i)};
+  var url=$('url'),msg=$('msg'),card=$('card'),goBtn=$('goBtn'),chips=$('chips');
+  var current=null;
+
+  P.forEach(function(p){var li=document.createElement('li');li.textContent=p.n;li.dataset.n=p.n;chips.appendChild(li)});
+
+  function detect(v){for(var i=0;i<P.length;i++){if(P[i].r.test(v))return P[i].n}return null}
+  function valid(v){try{var u=new URL(v);return u.protocol==='http:'||u.protocol==='https:'}catch(e){return false}}
+  function mark(){
+    var d=detect(url.value);
+    [].forEach.call(chips.children,function(li){li.classList.toggle('on',li.dataset.n===d)});
+  }
+  url.addEventListener('input',function(){mark();msg.textContent=''});
+  url.addEventListener('keydown',function(e){if(e.key==='Enter')find()});
+
+  $('pasteBtn').addEventListener('click',function(){
+    if(navigator.clipboard&&navigator.clipboard.readText){
+      navigator.clipboard.readText().then(function(t){url.value=t.trim();mark();url.focus()})
+        .catch(function(){msg.textContent='Clipboard is blocked. Press and hold in the box to paste.'});
+    }else{msg.textContent='Press and hold in the box to paste.'}
+  });
+
+  function sample(platform){
+    return {title:'Sample video from '+platform,author:'Demo mode · sample data',duration:'3:42',thumbnail:'',
+      formats:[{label:'MP4 1080p',detail:'About 48 MB',url:''},{label:'MP4 720p',detail:'About 26 MB',url:''},
+               {label:'MP4 480p',detail:'About 14 MB',url:''},{label:'MP3 audio',detail:'About 4 MB',url:''}]};
+  }
+
+  function find(){
+    var v=url.value.trim();
+    card.classList.remove('show');
+    if(!v){msg.textContent='Paste a video link first.';return}
+    if(!valid(v)){msg.textContent='That doesn’t look like a link. Check it starts with https://';return}
+    var plat=detect(v);
+    if(!plat){msg.textContent='That platform isn’t supported yet. Try one of the platforms listed above.';return}
+    var api='/api/resolve';
+    goBtn.disabled=true;goBtn.textContent='Looking…';msg.textContent='';
+    var job;
+    if(api){
+      job=fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:v})})
+        .then(function(r){if(!r.ok)throw new Error('server');return r.json()});
+    }else{
+      job=new Promise(function(res){setTimeout(function(){res(sample(plat))},900)});
+    }
+    job.then(function(d){current=d;render(d,false)})
+      .catch(function(){msg.textContent='We couldn’t reach your server. Check the address and try again.'})
+      .then(function(){goBtn.disabled=false;goBtn.textContent='Find video'});
+  }
+  goBtn.addEventListener('click',find);
+
+  function render(d,demo){
+    $('title').textContent=d.title||'Untitled video';
+    $('meta').textContent=d.author||'';
+    $('dur').textContent=d.duration||'';
+    $('dur').style.display=d.duration?'':'none';
+    var th=$('thumb'),old=th.querySelector('img');if(old)old.remove();
+    if(d.thumbnail){var im=document.createElement('img');im.alt='';im.src=d.thumbnail;th.insertBefore(im,th.firstChild)}
+    var f=$('fmts');f.innerHTML='';
+    (d.formats||[]).forEach(function(x,i){
+      var l=document.createElement('label'),inp=document.createElement('input');
+      inp.type='radio';inp.name='fmt';inp.value=i;if(i===0)inp.checked=true;
+      var s=document.createElement('span');s.textContent=x.label;
+      var sm=document.createElement('small');sm.textContent=x.detail||'';
+      l.appendChild(inp);l.appendChild(s);l.appendChild(sm);f.appendChild(l);
+    });
+    card.classList.add('show');
+    if(demo)msg.textContent='Demo mode: add your server address below to download real files.';
+    card.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+
+  $('dlBtn').addEventListener('click',function(){
+    var sel=document.querySelector('input[name=fmt]:checked');
+    if(!sel||!current)return;
+    var f=current.formats[+sel.value];
+    if(!f.url){msg.textContent='Demo mode has no real file. Connect your server to download.';return}
+    var a=document.createElement('a');a.href=f.url;a.download='';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+  });
+})();
+</script>
+</body>
+</html>
